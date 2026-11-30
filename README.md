@@ -5,7 +5,7 @@ A six-legged teepee frame you cover in garland and lights: a Christmas tree kids
 This repo generates those connectors for **your** measurements.
 
 - **Planner (no install):** <https://lacyrohde.github.io/christmas-teepee/>. Set leg length, base width, door height, ceiling and socket size; see a 3D preview, cut list, and shopping list; download the STLs, built in your browser.
-- **MakerWorld:** listing coming soon, with a print profile for the example build and a **Customize** button (OpenSCAD).
+- **MakerWorld:** listing [here](https://makerworld.com/en/models/3714530-christmas-tree-teepee-connectors-customizable#profileId-4269571), with a print profile for the example build and a **Customize** button (OpenSCAD).
 - **Command line:** `node cli/generate.mjs` (below).
 
 ![Planner screenshot](docs/screenshot.png)
