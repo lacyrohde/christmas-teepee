@@ -29,7 +29,7 @@ export const DEFAULTS = {
 };
 
 export const LIMITS = {
-  legLength: [72, 120], baseWidth: [48, 84], doorHeight: [24, 54], ceiling: [84, 168], socketMm: [37.5, 40.5],
+  legLength: [72, 120], baseWidth: [48, 84], doorHeight: [24, 54], ceiling: [84, 168], socketMm: [36.5, 40.5],
   maxLeanDeg: 30,
 };
 
@@ -282,18 +282,25 @@ export function buildParts(wasm, params) {
   ];
 }
 
-/** Three short square rings around a chosen socket size, with 1-3 notches for telling them apart. */
-export function buildFitTests(wasm, centreMm = DEFAULTS.socketMm) {
+/** Fit-test ring sets. Standard suits full-size 1½" stock; smaller is for undersized 2x2s. The smaller
+ *  rings are 10 mm tall instead of 15, so the two sets can't be mixed up once printed. */
+export const FIT_SETS = {
+  standard: { centre: 39.1, height: 15, label: 'Standard' },
+  smaller: { centre: 37.6, height: 10, label: 'Smaller' },
+};
+
+/** Three short square rings 0.5 mm apart around a socket size, with 1-3 notches for telling them apart. */
+export function buildFitTests(wasm, centreMm = FIT_SETS.standard.centre, height = 15) {
   const { Manifold } = wasm;
   const sizes = [centreMm - 0.5, centreMm, centreMm + 0.5].map(s => Math.round(s * 10) / 10);
   return sizes.map((inner, i) => {
     const o = inner + 6;
-    let ring = Manifold.cube([o, o, 15]).translate([-o / 2, -o / 2, 0]);
+    let ring = Manifold.cube([o, o, height]).translate([-o / 2, -o / 2, 0]);
     ring = ring.subtract(Manifold.cube([inner, inner, 20]).translate([-inner / 2, -inner / 2, -1]));
     for (const sx of [-1, 1]) for (const sy of [-1, 1])
       ring = ring.subtract(Manifold.cylinder(20, 1, 1, 16).translate([sx * inner / 2, sy * inner / 2, -1]));
     for (let k = 0; k <= i; k++)
-      ring = ring.subtract(Manifold.cube([3, 10, 4]).translate([-o / 2 + 6 + k * 7, -o / 2 - 2, 12]));
+      ring = ring.subtract(Manifold.cube([3, 10, 4]).translate([-o / 2 + 6 + k * 7, -o / 2 - 2, height - 3]));
     return { name: `fit_test_${inner.toFixed(1)}mm_${i + 1}notch`, qty: 1, note: 'Print all three first.', manifold: ring };
   });
 }

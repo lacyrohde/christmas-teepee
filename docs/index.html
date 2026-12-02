@@ -129,7 +129,7 @@ footer{font-size:14px;color:var(--muted)}
       <div class="ctl"><label for="baseW">Base width, corner to corner <output id="baseWOut"></output></label><input type="range" id="baseW" min="48" max="84" step="1" value="60"></div>
       <div class="ctl"><label for="doorH">Door crosspiece height <output id="doorHOut"></output></label><input type="range" id="doorH" min="24" max="54" step="1" value="40"></div>
       <div class="ctl"><label for="ceil">Ceiling height <output id="ceilOut"></output></label><input type="range" id="ceil" min="84" max="168" step="1" value="108"></div>
-      <div class="ctl"><label for="socket">Socket size (mm)</label><input type="number" id="socket" min="37.5" max="40.5" step="0.1" value="39.1"><small>39.1 mm fits a true 1½" strip with 1 mm to spare. Print the <a href="#fit">fit-test rings</a> and enter the size that fits your wood.</small></div>
+      <div class="ctl"><label for="socket">Socket size (mm)</label><input type="number" id="socket" min="36.5" max="40.5" step="0.1" value="39.1"><small>39.1 mm fits a true 1½" strip with 1 mm to spare. Print the <a href="#fit">fit-test rings</a> and enter the size that fits your wood.</small></div>
       <div>
         <span id="ceilPill" class="pill ok"></span>
         <div id="ceilNote" class="note" style="margin-top:6px"></div>
@@ -154,7 +154,8 @@ footer{font-size:14px;color:var(--muted)}
     <p class="note" style="margin-top:0">Built in your browser from the measurements above. Nothing is uploaded.</p>
     <div class="row" style="margin-top:12px">
       <button id="genBtn" type="button" class="primary">Build all 7 STL files (.zip)</button>
-      <button id="fitTestBtn" type="button">Build fit-test rings</button>
+      <button id="fitTestBtn" type="button">Fit-test rings: standard (38.6–39.6 mm)</button>
+      <button id="fitTestSmallBtn" type="button">Fit-test rings: smaller (37.1–38.1 mm)</button>
       <span id="genStatus"></span>
     </div>
     <div class="tablewrap files" id="files" style="margin-top:12px"></div>
@@ -215,8 +216,9 @@ footer{font-size:14px;color:var(--muted)}
       <h2>Before you print</h2>
       <ol class="steps">
         <li>Cut a short piece off one board and sand the edges lightly.</li>
-        <li>Build and print the three fit-test rings. They're 0.5 mm apart and marked with 1, 2 and 3 notches.</li>
+        <li>Build and print the three standard fit-test rings (38.6, 39.1 and 39.6 mm). They're 0.5 mm apart and marked with 1, 2 and 3 notches.</li>
         <li>Slide each onto the strip. The right one goes on by hand with light friction and doesn't wobble.</li>
+        <li>If even the smallest standard ring wobbles, your 2×2s are undersized (common with store-bought strips): print the smaller set (37.1, 37.6 and 38.1 mm). Those rings are shorter, 10 mm instead of 15, so the sets can't get mixed up.</li>
         <li>Enter that ring's size in Socket size, set your other measurements, and build the full set.</li>
         <li>Paint the strips before fitting, or leave the last 2" of each end bare: paint adds thickness.</li>
       </ol>
@@ -245,7 +247,7 @@ footer{font-size:14px;color:var(--muted)}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { DESIGN, deriveGeometry, validate, buildParts, buildFitTests, toSTL, gramsFor } from './parts.js';
+import { DESIGN, deriveGeometry, validate, buildParts, buildFitTests, FIT_SETS, toSTL, gramsFor } from './parts.js';
 
 const EXAMPLE = { legLength: 96.25, baseWidth: 60, doorHeight: 40, ceiling: 108, socketMm: 38.6 };
 const MANIFOLD_URL = 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.4/manifold.js';
@@ -448,16 +450,17 @@ function download(name,data,type){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 function slug(p){ return 'teepee-tree_leg'+p.legLength+'_base'+p.baseWidth+'_sock'+p.socketMm.toFixed(1); }
-async function generate(fitOnly){
+async function generate(fitOnly){   // fitOnly: false, 'standard' or 'smaller'
   const p=read();
   const status=$('genStatus');
   status.textContent='Loading the geometry engine…';
-  $('genBtn').disabled=$('fitTestBtn').disabled=true;
+  $('genBtn').disabled=$('fitTestBtn').disabled=$('fitTestSmallBtn').disabled=true;
   try{
     const wasm=await getWasm();
     status.textContent='Building parts…';
     await new Promise(r=>setTimeout(r,30));
-    const parts=fitOnly?buildFitTests(wasm,p.socketMm):buildParts(wasm,p);
+    const fs=fitOnly?FIT_SETS[fitOnly]:null;
+    const parts=fitOnly?buildFitTests(wasm,fs.centre,fs.height):buildParts(wasm,p);
     const zip=new JSZip(); const rows=[]; let grams=0;
     for(const part of parts){
       const stl=toSTL(part.manifold);
@@ -472,18 +475,19 @@ async function generate(fitOnly){
     const g=deriveGeometry(p);
     zip.file('params.json',JSON.stringify({params:p,lean_deg:+g.lean.toFixed(2),frame_height_in:+g.hubTop.toFixed(2),star_top_in:+g.starTop.toFixed(2),base_piece_in:+g.basePiece.toFixed(3),crosspiece_in_approx:+g.crosspiece.toFixed(2),filament_g_approx:Math.round(grams),planner:location.href},null,2));
     const blob=await zip.generateAsync({type:'uint8array'});
-    const name=(fitOnly?'fit-test_':'')+slug(p)+'.zip';
+    const name=fitOnly?'fit-test-rings_'+fitOnly+'.zip':slug(p)+'.zip';
     download(name,blob,'application/zip');
     $('files').innerHTML='<table><thead><tr><th>File</th><th>Print</th><th>Size</th><th>Filament</th><th>Notes</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
     status.textContent='Done: '+name+' (≈'+Math.round(grams)+' g PETG). Single files are linked below.';
   }catch(e){
     status.textContent='Could not build the files: '+e.message;
   }finally{
-    $('genBtn').disabled=validate(read()).length>0; $('fitTestBtn').disabled=false;
+    $('genBtn').disabled=validate(read()).length>0; $('fitTestBtn').disabled=$('fitTestSmallBtn').disabled=false;
   }
 }
 $('genBtn').addEventListener('click',()=>generate(false));
-$('fitTestBtn').addEventListener('click',()=>generate(true));
+$('fitTestBtn').addEventListener('click',()=>generate('standard'));
+$('fitTestSmallBtn').addEventListener('click',()=>generate('smaller'));
 
 loadHash();
 init3D();

@@ -10,11 +10,12 @@ base_width_in = 60; // [48:1:84]
 
 /* [Fit] */
 // Square socket size (mm). Print the fit-test rings and use the one that fits your wood.
-socket_mm = 39.1; // [37.5:0.1:40.5]
+socket_mm = 39.1; // [36.5:0.1:40.5]
 
 /* [Output] */
 // Which part to make. "all" lays out one of each; print the base corner 4 times.
-part = "all"; // [all, top_hub, star_post, base_corner_2arm, doorway_corner_left, doorway_corner_right, crosspiece_sleeve_left_leg, crosspiece_sleeve_right_leg, fit_test_rings]
+// Fit-test rings: standard is 38.6 / 39.1 / 39.6 mm; smaller (for undersized 2x2s) is 37.1 / 37.6 / 38.1 mm.
+part = "all"; // [all, top_hub, star_post, base_corner_2arm, doorway_corner_left, doorway_corner_right, crosspiece_sleeve_left_leg, crosspiece_sleeve_right_leg, fit_test_rings, fit_test_rings_smaller]
 
 /* [Hidden] */
 IN = 25.4;
@@ -183,11 +184,13 @@ module star_post() {
 }
 
 // ---------- fit-test rings (0.5 mm apart; 1, 2, 3 notches) ----------
-module fit_test_rings() {
-  for (i = [0:2]) let(inner = S - 0.5 + 0.5 * i, o = inner + 6) translate([i * 60, 0, 0]) difference() {
-    translate([-o / 2, -o / 2, 0]) cube([o, o, 15]);
-    cav([0, 0, -1], [0, 0, 1], 20, inner);
-    for (k = [0:i]) translate([-o / 2 + 6 + k * 7, -o / 2 - 2, 12]) cube([3, 10, 4]);
+// Standard set centres on 39.1 mm, 15 mm tall. The smaller set (undersized wood) centres on 37.6 mm and
+// is 10 mm tall, so the two sets can't be mixed up once printed.
+module fit_test_rings(centre = 39.1, h = 15) {
+  for (i = [0:2]) let(inner = round((centre - 0.5 + 0.5 * i) * 10) / 10, o = inner + 6) translate([i * 60, 0, 0]) difference() {
+    translate([-o / 2, -o / 2, 0]) cube([o, o, h]);
+    cav([0, 0, -1], [0, 0, 1], h + 5, inner);
+    for (k = [0:i]) translate([-o / 2 + 6 + k * 7, -o / 2 - 2, h - 3]) cube([3, 10, 4]);
   }
 }
 
@@ -199,7 +202,8 @@ module make(p) {
   else if (p == "doorway_corner_right") corner([1]);
   else if (p == "crosspiece_sleeve_left_leg") sleeve(1);
   else if (p == "crosspiece_sleeve_right_leg") sleeve(-1);
-  else if (p == "fit_test_rings") fit_test_rings();
+  else if (p == "fit_test_rings") fit_test_rings(39.1, 15);
+  else if (p == "fit_test_rings_smaller") fit_test_rings(37.6, 10);
 }
 
 if (part == "all") {

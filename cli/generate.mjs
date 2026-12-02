@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Module from 'manifold-3d';
-import { DEFAULTS, deriveGeometry, validate, buildParts, buildFitTests, toSTL, gramsFor } from '../docs/parts.js';
+import { DEFAULTS, deriveGeometry, validate, buildParts, buildFitTests, toSTL, gramsFor, FIT_SETS } from '../docs/parts.js';
 
 const HELP = `Walk-in teepee tree connector generator
 
@@ -15,7 +15,8 @@ Options (inches unless noted):
   --door <in>      Door crosspiece height              (default ${DEFAULTS.doorHeight})
   --ceiling <in>   Ceiling height, for the star check  (default ${DEFAULTS.ceiling})
   --socket <mm>    Socket size from your fit test      (default ${DEFAULTS.socketMm})
-  --fit-test       Only make the three fit-test rings around --socket
+  --fit-test       Only make the three fit-test rings (38.6, 39.1, 39.6 mm)
+  --smaller        With --fit-test: the smaller set for undersized wood (37.1, 37.6, 38.1 mm)
   --out <dir>      Output folder                       (default ./out)
 `;
 
@@ -39,7 +40,8 @@ const wasm = await Module();
 wasm.setup();
 mkdirSync(out, { recursive: true });
 
-const parts = args.includes('--fit-test') ? buildFitTests(wasm, params.socketMm) : buildParts(wasm, params);
+const fitSet = FIT_SETS[args.includes('--smaller') ? 'smaller' : 'standard'];
+const parts = args.includes('--fit-test') ? buildFitTests(wasm, fitSet.centre, fitSet.height) : buildParts(wasm, params);
 let grams = 0;
 for (const p of parts) {
   const stl = toSTL(p.manifold);

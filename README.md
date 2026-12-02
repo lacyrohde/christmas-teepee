@@ -25,8 +25,8 @@ This repo generates those connectors for **your** measurements.
 
 ## Quick start
 
-1. Cut a short piece of your wood. Print the three fit-test rings (from the planner, or `examples/fit-test-rings/`).
-2. Slide them onto the strip. The one that goes on by hand with light friction and doesn't wobble is your socket size.
+1. Cut a short piece of your wood. Print the three fit-test rings (from the planner, or `examples/fit-test-rings/`): 38.6, 39.1 and 39.6 mm.
+2. Slide them onto the strip. The one that goes on by hand with light friction and doesn't wobble is your socket size. If even the 38.6 mm ring wobbles, your 2×2s are undersized: print the smaller set (37.1, 37.6 and 38.1 mm, in `examples/fit-test-rings-smaller/`). Those rings are 10 mm tall instead of 15, so the two sets can't get mixed up.
 3. In the planner, enter that size plus your leg length, base width, door height and ceiling height. Check that the star clears the ceiling.
 4. Download the STLs and print (settings below).
 5. Cut the wood from the planner's cut list and assemble.
@@ -39,7 +39,7 @@ This repo generates those connectors for **your** measurements.
 | Base width | 48–84 in | Corner to corner at the feet. Sets the doorway width: the opening at the floor is about half the base width, less 2½". |
 | Door height | 24–54 in | Centre of the crosspiece. Doesn't change any printed part; it sets the crosspiece length. |
 | Ceiling | 84–168 in | Only used to check that a 10" star on the post clears it. |
-| Socket size | 37.5–40.5 mm | From your fit test. 39.1 mm fits a true 1½" strip with 1 mm to spare. Sleeves are made 0.5 mm looser so they slide. |
+| Socket size | 36.5–40.5 mm | From your fit test. 39.1 mm fits a true 1½" strip with 1 mm to spare. Sleeves are made 0.5 mm looser so they slide. |
 
 Leg length and base width set the lean angle (kept under 30°); every socket angle comes from that.
 
@@ -92,7 +92,8 @@ Paint the wood before fitting it, or leave the last 2" of each end bare: paint a
 ```sh
 npm install
 node cli/generate.mjs --leg 96 --base 60 --door 40 --ceiling 108 --socket 39.1 --out out/
-node cli/generate.mjs --fit-test --socket 39.1 --out out/fit/
+node cli/generate.mjs --fit-test --out out/fit/             # 38.6 / 39.1 / 39.6 mm
+node cli/generate.mjs --fit-test --smaller --out out/fit/   # 37.1 / 37.6 / 38.1 mm, for undersized wood
 npm run example   # regenerates examples/96.25in-legs-60in-base-38.6mm
 ```
 
